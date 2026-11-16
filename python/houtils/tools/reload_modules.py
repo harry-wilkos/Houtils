@@ -66,3 +66,13 @@ def main():
                 reloads.add(module.__name__)
             except (AttributeError, ModuleNotFoundError):
                 continue
+
+    pane = hou.ui.paneTabOfType(hou.paneTabType.NetworkEditor)
+    if not pane:
+        return
+
+    hou.ui.displayMessage(
+        f"Successfully reloaded {len(reloads)} modules",
+        details="\n".join(sorted(reloads, key=str.casefold)),
+        severity=hou.severityType.Message,
+    )

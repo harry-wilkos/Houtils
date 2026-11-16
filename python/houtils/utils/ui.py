@@ -9,6 +9,21 @@ except ImportError:
     from PySide2.QtCore import QTimer
 
 
+def corner_notify(
+    image_path: str | Path,
+    message: str,
+    time: float = 3,
+    pane: hou.NetworkEditor | None = None,
+):
+    pane = pane or hou.ui.paneTabOfType(
+        hou.paneTabType.NetworkEditor
+    )  # pyright: ignore[reportAssignmentType]
+    if not pane:
+        return
+
+    pane.flashMessage(image_path, message, time)
+
+
 def background_notify(
     image_path: str | Path,
     time: int = 500,

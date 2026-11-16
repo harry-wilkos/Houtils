@@ -155,61 +155,62 @@ class SyncManager:
             hdefereval.executeDeferred(self.process_queues)
 
     def process_queues(self):
-        self.syncing = True
-        try:
-            if self.range_sync:
-                sync_ranges()
-                self.range_sync = False
+        with hou.undos.disabler():  # pyright: ignore[reportGeneralTypeIssues]
+            self.syncing = True
+            try:
+                if self.range_sync:
+                    sync_ranges()
+                    self.range_sync = False
 
-            deleted_keys = set()
-            new_keys = set()
-            bookmark_names = {
-                b.name()
-                for b in hou.anim.bookmarks()  # pyright: ignore[reportCallIssue]
-            }
+                deleted_keys = set()
+                new_keys = set()
+                bookmark_names = {
+                    b.name()
+                    for b in hou.anim.bookmarks()  # pyright: ignore[reportCallIssue]
+                }
 
-            for ctx in self.pending_contexts:
-                if hou.isAutoContextOption(ctx):
-                    continue
+                for ctx in self.pending_contexts:
+                    if hou.isAutoContextOption(ctx):
+                        continue
 
-                key, fix, _ = context_to_key(ctx)
-                if not fix:
-                    if not hou.hasContextOption(ctx):
-                        deleted_keys.add(key)
-                    elif key not in bookmark_names:
-                        new_keys.add(key)
+                    key, fix, _ = context_to_key(ctx)
+                    if not fix:
+                        if not hou.hasContextOption(ctx):
+                            deleted_keys.add(key)
+                        elif key not in bookmark_names:
+                            new_keys.add(key)
 
-            if len(deleted_keys) == 1 and len(new_keys) == 1:
-                old_key = deleted_keys.pop()
-                new_key = new_keys.pop()
+                if len(deleted_keys) == 1 and len(new_keys) == 1:
+                    old_key = deleted_keys.pop()
+                    new_key = new_keys.pop()
 
-                for (
-                    bookmark
-                ) in hou.anim.bookmarks():  # pyright: ignore[reportCallIssue]
-                    if bookmark.name() == old_key:
-                        bookmark.setMetadata(
-                            "houtils:name",
-                            new_key,
-                            hou.fieldType.String,  # pyright: ignore[reportAttributeAccessIssue]
-                        )
-                        bookmark.setName(new_key)
+                    for (
+                        bookmark
+                    ) in hou.anim.bookmarks():  # pyright: ignore[reportCallIssue]
+                        if bookmark.name() == old_key:
+                            bookmark.setMetadata(
+                                "houtils:name",
+                                new_key,
+                                hou.fieldType.String,  # pyright: ignore[reportAttributeAccessIssue]
+                            )
+                            bookmark.setName(new_key)
 
-                        if old_key in bookmarks:
-                            bookmarks.remove(old_key)
-                        bookmarks.add(new_key)
-                        break
+                            if old_key in bookmarks:
+                                bookmarks.remove(old_key)
+                            bookmarks.add(new_key)
+                            break
 
-            for ctx in list(self.pending_contexts):
-                context_edited(ctx)
-            self.pending_contexts.clear()
+                for ctx in list(self.pending_contexts):
+                    context_edited(ctx)
+                self.pending_contexts.clear()
 
-            for bookmark_id, event_type in list(self.pending_bookmarks.items()):
-                bookmark_entry(event_type, bookmark_id)
-            self.pending_bookmarks.clear()
+                for bookmark_id, event_type in list(self.pending_bookmarks.items()):
+                    bookmark_entry(event_type, bookmark_id)
+                self.pending_bookmarks.clear()
 
-        finally:
-            self.syncing = False
-            self.deferred_queued = False
+            finally:
+                self.syncing = False
+                self.deferred_queued = False
 
 
 sync_manager = SyncManager()
