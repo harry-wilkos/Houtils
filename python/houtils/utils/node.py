@@ -1,5 +1,6 @@
 import random
 from collections import deque
+from math import inf
 from typing import Iterator, Tuple
 
 import hou
@@ -80,3 +81,26 @@ def traverse_down(node: hou.OpNode) -> Iterator[Tuple[hou.OpNode, TraversalState
             continue
 
         queue.extend(child.outputsWithIndices(True))
+
+
+def find_closet(
+    node: hou.OpNode, target_type: str, max_dist: float = inf
+) -> None | hou.OpNode:
+    origin = node.position()
+
+    closest = None
+    targets = set(
+        [
+            child
+            for child in node.parent().children()
+            if child.type().name() == target_type
+        ]
+    )
+    for target in targets:
+        pos = target.position()
+        distance = (origin - pos).length()
+        if distance <= max_dist:
+            closest = target
+            radius = distance
+
+    return closest
