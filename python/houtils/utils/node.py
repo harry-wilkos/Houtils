@@ -89,18 +89,12 @@ def find_closet(
     origin = node.position()
 
     closest = None
-    targets = set(
-        [
-            child
-            for child in node.parent().children()
-            if child.type().name() == target_type
-        ]
-    )
-    for target in targets:
-        pos = target.position()
-        distance = (origin - pos).length()
+    for child in node.parent().children():
+        if child.type().name() != target_type:
+            continue
+        distance = (origin - child.position()).length()
         if distance <= max_dist:
-            closest = target
-            radius = distance
+            closest = child
+            max_dist = distance
 
     return closest
